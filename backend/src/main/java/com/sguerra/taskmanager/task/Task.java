@@ -1,5 +1,6 @@
 package com.sguerra.taskmanager.task;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.sguerra.taskmanager.user.User;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -21,6 +22,8 @@ public class Task {
     @Column(nullable = false)
     private TaskStatus status = TaskStatus.TODO;
 
+    // No se serializa: expondría los datos del usuario (y el hash de su contraseña) en cada tarea
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
