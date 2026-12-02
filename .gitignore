@@ -13,4 +13,9 @@ frontend/.vercel
 
 # General
 .DS_Store
+
+# Variables de entorno (cualquier carpeta). Solo se versionan los .env.example
+.env
+.env.*
 *.env
+!.env.example
