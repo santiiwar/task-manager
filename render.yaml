@@ -1,0 +1,22 @@
+# Blueprint de Render para el backend (API Spring Boot en Docker).
+# Render > New > Blueprint > elegir este repositorio. Los valores de las variables
+# se cargan a mano en el panel (sync: false): no se guardan en el repo.
+services:
+  - type: web
+    name: task-manager-api
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    # Solo redeploya cuando cambia el backend (no con cambios del frontend)
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
