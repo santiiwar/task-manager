@@ -2,21 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { api } from "@/lib/api"
+import { api, type Task } from "@/lib/api"
 import { clearToken, isLoggedIn } from "@/lib/auth"
 import { getErrorMessage } from "@/lib/errors"
 import { Plus, Trash2, LogOut, Pencil, X } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { cn } from "@/lib/utils"
-
-type Task = {
-  id: number
-  title: string
-  description: string
-  status: "TODO" | "IN_PROGRESS" | "DONE"
-  createdAt: string
-}
 
 const columns: { key: Task["status"]; label: string }[] = [
   { key: "TODO", label: "Por hacer" },
@@ -31,6 +23,7 @@ export default function TasksPage() {
   const router = useRouter()
   const [tasks, setTasks] = useState<Task[]>([])
   const [loadingTasks, setLoadingTasks] = useState(true)
+  const [loadError, setLoadError] = useState("")
   const [error, setError] = useState("")
 
   // Crear
@@ -53,20 +46,24 @@ export default function TasksPage() {
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
   const [deleting, setDeleting] = useState(false)
 
+  const loadTasks = useCallback(() => {
+    setLoadingTasks(true)
+    setLoadError("")
+    api
+      .getTasks()
+      .then(setTasks)
+      // Un 401 ya lo maneja api.ts (cierra la sesión y redirige al login)
+      .catch((err) => setLoadError(getErrorMessage(err, "No se pudieron cargar las tareas")))
+      .finally(() => setLoadingTasks(false))
+  }, [])
+
   useEffect(() => {
     if (!isLoggedIn()) {
       router.replace("/login")
       return
     }
-    api
-      .getTasks()
-      .then(setTasks)
-      .catch(() => {
-        clearToken()
-        router.replace("/login")
-      })
-      .finally(() => setLoadingTasks(false))
-  }, [router])
+    loadTasks()
+  }, [router, loadTasks])
 
   function setBusy(id: number, busy: boolean) {
     setBusyIds((prev) => {
@@ -244,6 +241,15 @@ export default function TasksPage() {
 
       {loadingTasks ? (
         <p className="p-6 text-sm text-muted-foreground">Cargando...</p>
+      ) : loadError ? (
+        <div className="p-6 space-y-3">
+          <p role="alert" className="text-sm text-red-400">
+            {loadError}
+          </p>
+          <button onClick={loadTasks} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            Reintentar
+          </button>
+        </div>
       ) : (
         <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
           {columns.map((col) => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { api } from "@/lib/api"
 import { setToken } from "@/lib/auth"
@@ -14,13 +14,19 @@ export default function LoginPage() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("expired")) {
+      setError("Tu sesión expiró. Iniciá sesión de nuevo.")
+    }
+  }, [])
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (loading) return
     setError("")
     setLoading(true)
     try {
-      const data = await api.login(form.email, form.password)
+      const data = await api.login(form.email.trim(), form.password)
       setToken(data.token)
       router.push("/tasks")
     } catch (err) {
