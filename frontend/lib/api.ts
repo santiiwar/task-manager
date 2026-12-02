@@ -37,8 +37,20 @@ function saveTasks(tasks: Task[]) {
   localStorage.setItem("tasks", JSON.stringify(tasks))
 }
 
+export const MIN_PASSWORD_LENGTH = 6
+
+function validTitle(title: string) {
+  const trimmed = title.trim()
+  if (!trimmed) throw new Error("El título es obligatorio")
+  if (trimmed.length > 255) throw new Error("El título no puede superar los 255 caracteres")
+  return trimmed
+}
+
 export const api = {
   register: async (username: string, email: string, password: string) => {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`La contraseña es muy corta: tiene que tener al menos ${MIN_PASSWORD_LENGTH} caracteres`)
+    }
     const users = getUsers()
     if (users.find((u) => u.email === email)) {
       throw new Error("El email ya está registrado")
@@ -76,8 +88,8 @@ export const api = {
     const userId = getCurrentUserId()
     const task = {
       id: Date.now(),
-      title,
-      description,
+      title: validTitle(title),
+      description: description.trim(),
       status: "TODO" as const,
       createdAt: new Date().toISOString(),
       userId,
@@ -88,7 +100,11 @@ export const api = {
 
   updateTask: async (id: number, data: { title?: string; description?: string; status?: Task["status"] }): Promise<Task> => {
     const tasks = getTasks()
-    const updated = tasks.map((t) => (t.id === id ? { ...t, ...data } : t))
+    if (!tasks.some((t) => t.id === id)) throw new Error("Tarea no encontrada")
+    const changes = { ...data }
+    if (changes.title !== undefined) changes.title = validTitle(changes.title)
+    if (changes.description !== undefined) changes.description = changes.description.trim()
+    const updated = tasks.map((t) => (t.id === id ? { ...t, ...changes } : t))
     saveTasks(updated)
     return updated.find((t) => t.id === id) as Task
   },
