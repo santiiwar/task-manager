@@ -25,7 +25,11 @@ public class TaskController {
     @PostMapping
     public ResponseEntity<?> create(Authentication auth, @RequestBody TaskRequest req) {
         Long userId = (Long) auth.getPrincipal();
-        return ResponseEntity.ok(taskService.create(userId, req.title(), req.description()));
+        try {
+            return ResponseEntity.ok(taskService.create(userId, req.title(), req.description()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @PutMapping("/{id}")
@@ -33,8 +37,10 @@ public class TaskController {
         Long userId = (Long) auth.getPrincipal();
         try {
             return ResponseEntity.ok(taskService.update(userId, id, req.title(), req.description(), req.status()));
-        } catch (IllegalArgumentException e) {
+        } catch (TaskService.TaskNotFoundException e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -44,7 +50,7 @@ public class TaskController {
         try {
             taskService.delete(userId, id);
             return ResponseEntity.ok(Map.of("ok", true));
-        } catch (IllegalArgumentException e) {
+        } catch (TaskService.TaskNotFoundException e) {
             return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
         }
     }
