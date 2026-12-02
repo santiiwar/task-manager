@@ -7,18 +7,28 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret}")
-    private String secret;
-
     private static final long EXPIRATION = 1000 * 60 * 60 * 24 * 7; // 7 días
+    private static final int MIN_SECRET_BYTES = 32; // HS256 exige al menos 256 bits
+
+    private final SecretKey key;
+
+    public JwtUtil(@Value("${jwt.secret:}") String secret) {
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "Falta la variable de entorno JWT_SECRET o es demasiado corta (mínimo " + MIN_SECRET_BYTES + " caracteres)");
+        }
+        this.key = Keys.hmacShaKeyFor(bytes);
+    }
 
     private SecretKey key() {
-        return Keys.hmacShaKeyFor(secret.getBytes());
+        return key;
     }
 
     public String generate(Long userId, String username) {
